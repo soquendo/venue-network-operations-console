@@ -39,6 +39,9 @@ namespace VenueOps.Api.Migrations
                     b.Property<DateTimeOffset>("OverviewGeneratedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("ResolvedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("ResponderLabel")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -53,6 +56,12 @@ namespace VenueOps.Api.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
                     b.Property<string>("Zone")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -62,7 +71,11 @@ namespace VenueOps.Api.Migrations
 
                     b.ToTable("Incidents", null, t =>
                         {
-                            t.HasCheckConstraint("CK_Incident_Open", "\"Status\" = 'Open'");
+                            t.HasCheckConstraint("CK_Incident_Resolution", "(\"Status\" = 'Resolved') = (\"ResolvedAtUtc\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Incident_Status", "\"Status\" IN ('Open', 'Investigating', 'Monitoring', 'Resolved')");
+
+                            t.HasCheckConstraint("CK_Incident_Version", "\"Version\" > 0");
                         });
                 });
 
@@ -129,6 +142,13 @@ namespace VenueOps.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<Guid?>("CommandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FromStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<long>("IncidentId")
                         .HasColumnType("bigint");
 
@@ -140,13 +160,46 @@ namespace VenueOps.Api.Migrations
                     b.Property<DateTimeOffset>("OccurredAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("PreviousResponderLabel")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ResponderLabel")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("ToStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("IncidentId", "CommandId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_IncidentEvents_IncidentId_CommandId")
+                        .HasFilter("\"CommandId\" IS NOT NULL");
 
                     b.HasIndex("IncidentId", "Kind")
                         .IsUnique()
                         .HasFilter("\"Kind\" = 'Created'");
 
-                    b.ToTable("IncidentEvents", (string)null);
+                    b.HasIndex("IncidentId", "Sequence")
+                        .IsUnique()
+                        .HasDatabaseName("IX_IncidentEvents_IncidentId_Sequence");
+
+                    b.ToTable("IncidentEvents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_IncidentEvent_Command", "(\"Kind\" = 'Created' AND \"Sequence\" = 1 AND \"CommandId\" IS NULL) OR (\"Kind\" IN ('NoteAdded', 'StatusChanged', 'ResponderChanged') AND \"Sequence\" > 1 AND \"CommandId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_IncidentEvent_Sequence", "\"Sequence\" > 0");
+                        });
                 });
 
             modelBuilder.Entity("VenueOps.Api.IncidentAccessPointContext", b =>
