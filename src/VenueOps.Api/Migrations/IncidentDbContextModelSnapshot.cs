@@ -33,6 +33,9 @@ namespace VenueOps.Api.Migrations
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("CreationCommandId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("MonitoringCaptureAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -68,6 +71,11 @@ namespace VenueOps.Api.Migrations
                         .HasColumnType("character varying(64)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreationCommandId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Incidents_CreationCommandId")
+                        .HasFilter("\"CreationCommandId\" IS NOT NULL");
 
                     b.ToTable("Incidents", null, t =>
                         {
