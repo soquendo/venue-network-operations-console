@@ -2,6 +2,8 @@
 
 A venue-network operations console that uses synthetic access-point telemetry to demonstrate monitoring, historical analysis, deterministic degradation, and operator-managed incident response. It connects technical network conditions with durable records of investigation and resolution.
 
+![Zone A partial outage with ap-001 offline, ap-002 degraded, and both alerts firing while Zone B remains healthy.](docs/assets/monitoring-mixed-outage.png)
+
 ## What this demonstrates
 
 - Prometheus-backed AP/zone monitoring and historical telemetry.
@@ -10,6 +12,8 @@ A venue-network operations console that uses synthetic access-point telemetry to
 - Durable response workflow, operator notes and chronology.
 - The incident UI uses optimistic concurrency and idempotent commands to guard against stale updates and duplicate writes when actions overlap or responses are lost.
 - Dependency isolation and browser request ownership.
+
+The dark-themed interface includes [development-only Demo scenarios](src/VenueOps.Web/README.md#demo-scenarios) for exploring synthetic outages and congestion.
 
 ## Architecture
 
@@ -34,6 +38,10 @@ Blackbox checks the API’s local HTTP liveness endpoint.
 ## Core operator workflow
 
 Inspect a condition → create an incident → investigate → observe recovery → resolve.
+
+![Resolved incident preserving captured offline and degraded evidence alongside current healthy telemetry for both access points.](docs/assets/incident-captured-vs-current.png)
+
+*Persistent incident evidence: The original outage and degradation conditions remain preserved after both access points recover and the incident is resolved.*
 
 ## Technology stack
 
